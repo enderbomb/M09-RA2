@@ -10,7 +10,7 @@ public class Taula {
             forquilles.add(new Forquilla(i));
         }
         for (int i = 0; i < numFilosofs; i++) {
-            Filosof f = new Filosof("fil" + i);
+            Filosof f = new Filosof(i);
             f.setForquillaEsquerra(forquilles.get(i));
             f.setForquillaDreta(forquilles.get((i + 1) % numFilosofs));
             comensals.add(f);

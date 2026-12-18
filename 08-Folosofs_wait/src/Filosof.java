@@ -7,8 +7,8 @@ public class Filosof extends Thread {
     private int gana;
     private Random random = new Random();
 
-    public Filosof(String name, int num) {
-        super(name);
+    public Filosof(int num) {
+        super("Fil" + num);
         this.num = num;
     }
 
@@ -28,18 +28,77 @@ public class Filosof extends Thread {
         this.forquillaEsquerra = forquillaEsquerra;
     }
 
+    public void agafarForquilles() {
+        boolean teDues = false;
+        while (!teDues) {
+            agafarForquillaEsquerra();
+            if (agafarForquillaDreta()) {
+                teDues = true;
+                System.out.println(getName() + " té forquilles esq(" + forquillaEsquerra.getNum()
+                        + ") dret(" + forquillaDreta.getNum() + ") i gana:" + gana);
+            } else {
+                synchronized (forquillaEsquerra) {
+                    forquillaEsquerra.setPropietari(Forquilla.LLIURE);
+                    forquillaEsquerra.notifyAll();
+                }
+                try {
+                    Thread.sleep(500 + random.nextInt(501));
+                } catch (InterruptedException e) {
+                    e.printStackTrace();
+                }
+            }
+        }
+    }
+
+    public void agafarForquillaEsquerra() {
+        System.out.println(getName() + " intenta agafar forquilla esquerra");
+        synchronized (forquillaEsquerra) {
+            while (forquillaEsquerra.getPropietari() != Forquilla.LLIURE) {
+                System.out.println(getName() + " espera forquilla esq en mans de:" + forquillaEsquerra.getPropietari());
+                try {
+                    forquillaEsquerra.wait();
+                } catch (InterruptedException e) {
+                    e.printStackTrace();
+                }
+            }
+            forquillaEsquerra.setPropietari(num);
+        }
+    }
+
+    public boolean agafarForquillaDreta() {
+        synchronized (forquillaDreta) {
+            if (forquillaDreta.getPropietari() == Forquilla.LLIURE) {
+                forquillaDreta.setPropietari(num);
+                return true;
+            }
+            System.out.println(getName() + " espera forquilla dreta en mans de:" + forquillaDreta.getPropietari());
+            return false;
+        }
+    }
+
+    public void dixarForquilles() {
+        synchronized (forquillaDreta) {
+            forquillaDreta.setPropietari(Forquilla.LLIURE);
+            forquillaDreta.notifyAll();
+        }
+        synchronized (forquillaEsquerra) {
+            forquillaEsquerra.setPropietari(Forquilla.LLIURE);
+            forquillaEsquerra.notifyAll();
+        }
+    }
+
     public void menjar() {
-        System.out.println("Filòsof: " + getName() + " menja");
+        System.out.println(getName() + " menja");
         try {
             Thread.sleep(1000 + random.nextInt(1001));
         } catch (InterruptedException e) {
             e.printStackTrace();
         }
-        System.out.println("Filòsof: " + getName() + " ha acabat de menjar");
+        System.out.println(getName() + " ha acabat de menjar");
     }
 
     public void pensar() {
-        System.out.println("Filòsof: " + getName() + " pensant");
+        System.out.println(getName() + " pensant");
         try {
             Thread.sleep(1000 + random.nextInt(1001));
         } catch (InterruptedException e) {
@@ -50,34 +109,9 @@ public class Filosof extends Thread {
     @Override
     public void run() {
         while (true) {
-            boolean haMenjat = false;
-            while (!haMenjat) {
-                if (!forquillaEsquerra.isEnUs()) {
-                    forquillaEsquerra.setEnUs(true);
-                    System.out.println("Filòsof: " + getName() + " agafa la forquilla esquerra " + forquillaEsquerra.getNum());
-                    if (!forquillaDreta.isEnUs()) {
-                        forquillaDreta.setEnUs(true);
-                        System.out.println("Filòsof: " + getName() + " agafa la forquilla dreta " + forquillaDreta.getNum());
-                        menjar();
-                        forquillaDreta.setEnUs(false);
-                        forquillaEsquerra.setEnUs(false);
-                        haMenjat = true;
-                        gana = 0;
-                    } else {
-                        forquillaEsquerra.setEnUs(false);
-                        System.out.println("Filòsof: " + getName() + " deixa l'esquerra(" + forquillaEsquerra.getNum() + ") i espera (dreta ocupada)");
-                    }
-                }
-                if (!haMenjat) {
-                    gana++;
-                    System.out.println("Filòsof: " + getName() + " gana=" + gana);
-                    try {
-                        Thread.sleep(500 + random.nextInt(501));
-                    } catch (InterruptedException e) {
-                        e.printStackTrace();
-                    }
-                }
-            }
+            agafarForquilles();
+            menjar();
+            dixarForquilles();
             pensar();
         }
     }
